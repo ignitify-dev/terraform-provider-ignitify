@@ -94,6 +94,7 @@ func (r *deploymentResource) Schema(ctx context.Context, _ resource.SchemaReques
 			"A change of the files uploads them again and waits for the build. Once the new deployment is READY, the old one is deleted, " +
 			"which ends its running runs and deletes its run history; hooks belong to the task and are not changed. " +
 			"A failed build keeps the old deployment. An update needs one free deployment slot. " +
+			"A build also uses the plan's monthly compute. When it is spent, an upload that needs a build is refused (`monthly-compute-quota`) until the allowance resets; the old deployment keeps serving. " +
 			"Needs tasks.read, deployments.read and deployments.write; the notify fields also need hooks.write.",
 		Attributes: map[string]schema.Attribute{
 			"task": schema.StringAttribute{

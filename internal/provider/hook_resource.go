@@ -51,7 +51,7 @@ func (r *hookResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 	keep := []planmodifier.String{stringplanmodifier.UseStateForUnknown()}
 	resp.Schema = schema.Schema{
 		Description: "An inbound hook of a task. A POST to its URL, signed with its secret, starts a run of the task's newest ready deployment. " +
-			"A code update keeps the URL and the secret. Needs hooks.read and hooks.write, and a tier with webhooks. " +
+			"A code update keeps the URL and the secret. Needs hooks.read and hooks.write (tasks.read to import), and a tier with webhooks. " +
 			"The secret is stored in the state as a sensitive value: encrypt and protect the state. " +
 			"To rotate the URL and the secret, replace the resource.",
 		Attributes: map[string]schema.Attribute{

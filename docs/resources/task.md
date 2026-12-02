@@ -3,12 +3,12 @@
 page_title: "ignitify_task Resource - ignitify"
 subcategory: ""
 description: |-
-  A task: the name its code is deployed and run under. Needs tasks.read and tasks.write. A destroy deletes the task with its deployments, runs and hooks.
+  A task: the name its code is deployed and run under. Needs tasks.read and tasks.write. A destroy deletes the task with its deployments, runs, hooks and recurring schedules.
 ---
 
 # ignitify_task (Resource)
 
-A task: the name its code is deployed and run under. Needs tasks.read and tasks.write. A destroy deletes the task with its deployments, runs and hooks.
+A task: the name its code is deployed and run under. Needs tasks.read and tasks.write. A destroy deletes the task with its deployments, runs, hooks and recurring schedules.
 
 ## Example Usage
 

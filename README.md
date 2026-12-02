@@ -2,10 +2,12 @@
 
 Manage an existing Ignitify tenant as code with Terraform or OpenTofu.
 
-Status: **v0.4: adds `ignitify_schedule` (recurring schedules).** Install it from the Terraform
-Registry as `ignitify-dev/ignitify`, or from a local build (below). The
-provider is not in the OpenTofu Registry: with OpenTofu, write the full
-address `registry.terraform.io/ignitify-dev/ignitify` as the `source`.
+Status: **v0.5: `ignitify_group` grants `schedules.read` and
+`schedules.write`; `ignitify_schedule` (recurring schedules) since v0.4.**
+Install it from the Terraform Registry as `ignitify-dev/ignitify`, or from a
+local build (below). The provider is not in the OpenTofu Registry: with
+OpenTofu, write the full address `registry.terraform.io/ignitify-dev/ignitify`
+as the `source`.
 
 ## What it manages
 
@@ -17,7 +19,7 @@ address `registry.terraform.io/ignitify-dev/ignitify` as the `source`.
 | Resource | `ignitify_secret` | the secret name | a key with `secrets.read` and `secrets.write` |
 | Resource | `ignitify_task` | the task slug | a key with `tasks.read` and `tasks.write` |
 | Resource | `ignitify_deployment` | the task slug, or `<task slug>/<deployment id>` | a key with `tasks.read` and `deployments.*` (`hooks.write` for notify) |
-| Resource | `ignitify_hook` | `<task slug>/<hook resource_id>` | a key with `hooks.read` and `hooks.write` |
+| Resource | `ignitify_hook` | `<task slug>/<hook resource_id>` | a key with `hooks.read` and `hooks.write` (`tasks.read` to import) |
 | Resource | `ignitify_schedule` | `<task slug>/<schedule_id>` | a key with `schedules.read` and `schedules.write` (`tasks.read` to import) |
 | Data source | `ignitify_whoami` | — | any key |
 
@@ -119,8 +121,11 @@ With a user key, an access resource fails with HTTP 403, reason `owner-required`
 - **Do not use `create_before_destroy` on `ignitify_deployment`.** A
   replacement with the same code gets the same deployment back from the
   server, and the destroy step would then delete the live deployment. An update
-  needs one free deployment slot. A deployment that is not READY (for example
-  archived) is uploaded again at the next apply.
+  needs one free deployment slot. A build also uses the plan's monthly compute.
+  When it is spent, an upload that needs a build is refused
+  (`monthly-compute-quota`) until the allowance resets; the old deployment
+  keeps serving. A deployment that is not READY (for example archived) is
+  uploaded again at the next apply.
 - **Notify.** `notify_url` (https) with the write-only `notify_secret_wo` (at
   least 32 characters) sets the URL the deployment calls when a run ends; every
   new deployment gets it again. Raise `notify_secret_wo_version` to send a new
@@ -231,7 +236,7 @@ Pull requests are welcome. Every commit needs a `Signed-off-by:` line
 the [Developer Certificate of Origin](https://developercertificate.org/). No
 bot checks it; a maintainer does before the merge. There is no contributor
 licence agreement: a contribution comes in under MPL-2.0 and you keep the
-copyright of your code. The issue tracker opens with v0.3.
+copyright of your code. The issue tracker is open.
 
 ## Licence
 

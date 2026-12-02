@@ -27,7 +27,7 @@ func (c *Client) GetTask(ctx context.Context, slug string) (Task, error) {
 	return out, err
 }
 
-// DeleteTask deletes a task with its deployments, runs and hooks.
+// DeleteTask deletes a task with its deployments, runs, hooks and recurring schedules.
 func (c *Client) DeleteTask(ctx context.Context, slug string) error {
 	path, err := fillPath(pathTaskByRef, slug)
 	if err != nil {

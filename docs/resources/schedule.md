@@ -3,12 +3,12 @@
 page_title: "ignitify_schedule Resource - ignitify"
 subcategory: ""
 description: |-
-  A recurring schedule of a task. The platform starts a run of the task's newest ready deployment at each slot of the cron expression, with the payload and run settings given here. A code update (a new deployment) keeps the schedule. Needs schedules.read and schedules.write (tasks.read to import). The payload is stored in the state in plain text: never put a secret in it. The task reads secrets through ignitify_secret. An auto-paused schedule (paused by the platform: after repeated failures, or for a plan limit) is not changed by an apply: the plan warns, and ignitify schedule:resume resumes it. If the plan does not include recurring schedules, the resume is refused: change plan first.
+  A recurring schedule of a task. The platform starts a run of the task's newest ready deployment at each slot of the cron expression, with the payload and run settings given here. A code update (a new deployment) keeps the schedule. Needs schedules.read and schedules.write (tasks.read to import). The payload is stored in the state in plain text: never put a secret in it. The task reads secrets through ignitify_secret. An auto-paused schedule (paused by the platform: after repeated failures, for a plan limit, or when its expression can no longer fire) is not changed by an apply: the plan warns, and ignitify schedule:resume resumes it. If the plan does not include recurring schedules, the resume is refused: change plan first. When the plan's monthly compute is spent, slots miss without pausing the schedule; ignitify quota shows when it resets.
 ---
 
 # ignitify_schedule (Resource)
 
-A recurring schedule of a task. The platform starts a run of the task's newest ready deployment at each slot of the cron expression, with the payload and run settings given here. A code update (a new deployment) keeps the schedule. Needs schedules.read and schedules.write (tasks.read to import). **The payload is stored in the state in plain text: never put a secret in it.** The task reads secrets through ignitify_secret. An auto-paused schedule (paused by the platform: after repeated failures, or for a plan limit) is not changed by an apply: the plan warns, and `ignitify schedule:resume` resumes it. If the plan does not include recurring schedules, the resume is refused: change plan first.
+A recurring schedule of a task. The platform starts a run of the task's newest ready deployment at each slot of the cron expression, with the payload and run settings given here. A code update (a new deployment) keeps the schedule. Needs schedules.read and schedules.write (tasks.read to import). **The payload is stored in the state in plain text: never put a secret in it.** The task reads secrets through ignitify_secret. An auto-paused schedule (paused by the platform: after repeated failures, for a plan limit, or when its expression can no longer fire) is not changed by an apply: the plan warns, and `ignitify schedule:resume` resumes it. If the plan does not include recurring schedules, the resume is refused: change plan first. When the plan's monthly compute is spent, slots miss without pausing the schedule; `ignitify quota` shows when it resets.
 
 ## Example Usage
 
@@ -54,8 +54,8 @@ resource "ignitify_schedule" "nightly" {
 
 - `created_at` (String) When the schedule was created (ISO 8601).
 - `created_by` (String) The id of the API key that created the schedule.
-- `pause_detail` (String) The plan field of a `plan-limit` pause (`max_schedules`: the plan does not include recurring schedules); otherwise null.
-- `pause_reason` (String) Why the platform paused the schedule; null unless `status` is `auto_paused`.
+- `pause_detail` (String) The detail of the platform's pause: for `plan-limit`, the plan field that refused (`max_schedules`: the plan does not include recurring schedules; another field: the plan does not allow a run setting of the task); for `invalid-schedule`, why the expression cannot fire; otherwise null.
+- `pause_reason` (String) Why the platform paused the schedule: `consecutive-misses`, `plan-limit` or `invalid-schedule`; null unless `status` is `auto_paused`.
 - `payload_sha256` (String) The server's sha256 of the stored payload. It changes only when the payload changes.
 - `schedule_id` (String) The server id of the schedule (`sch_…`). The import id is `<task slug>/<schedule_id>`.
 - `status` (String) `active`, `paused`, or `auto_paused` (paused by the platform; see `pause_reason`).

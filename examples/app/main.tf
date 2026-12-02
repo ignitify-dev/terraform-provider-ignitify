@@ -2,7 +2,8 @@
 # start it, and the secrets it reads. Apply with a USER key (IGNITIFY_API_KEY)
 # whose user is in a group with tasks.*, deployments.*, hooks.*, runs.read,
 # schedules.read, schedules.write, secrets.read and secrets.write, for example
-# the key made by ../access. schedules.write also lets the key start runs later.
+# the key made by ../access. schedules.write lets the key make schedules that
+# start runs later; a one-time run (task:run --at) also needs runs.write.
 
 terraform {
   required_version = ">= 1.11"

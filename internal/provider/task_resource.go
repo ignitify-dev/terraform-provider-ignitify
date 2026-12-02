@@ -25,8 +25,8 @@ var (
 )
 
 // taskResource is a task. The slug is its id and import id. A destroy deletes
-// the task with its deployments, runs and hooks; creating the slug again
-// brings back the same task (same server id), without them.
+// the task with its deployments, runs, hooks and recurring schedules; creating
+// the slug again brings back the same task (same server id), without them.
 type taskResource struct {
 	client *client.Client
 }
@@ -58,7 +58,7 @@ func (r *taskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 	keep := []planmodifier.String{stringplanmodifier.UseStateForUnknown()}
 	resp.Schema = schema.Schema{
 		Description: "A task: the name its code is deployed and run under. Needs tasks.read and tasks.write. " +
-			"A destroy deletes the task with its deployments, runs and hooks.",
+			"A destroy deletes the task with its deployments, runs, hooks and recurring schedules.",
 		Attributes: map[string]schema.Attribute{
 			"slug": schema.StringAttribute{
 				Description:   "The task slug (" + taskSlugRule + "). It must equal the `slug` in the task's config. A change replaces the task. The import id.",

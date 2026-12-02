@@ -108,8 +108,9 @@ const (
 	scheduleDescription = "A recurring schedule of a task. The platform starts a run of the task's newest ready deployment at each slot of the cron expression, with the payload and run settings given here. " +
 		"A code update (a new deployment) keeps the schedule. Needs schedules.read and schedules.write (tasks.read to import). " +
 		"%sThe payload is stored in the state in plain text: never put a secret in it.%s The task reads secrets through ignitify_secret. " +
-		"An auto-paused schedule (paused by the platform: after repeated failures, or for a plan limit) is not changed by an apply: the plan warns, and `ignitify schedule:resume` resumes it. " +
-		"If the plan does not include recurring schedules, the resume is refused: change plan first."
+		"An auto-paused schedule (paused by the platform: after repeated failures, for a plan limit, or when its expression can no longer fire) is not changed by an apply: the plan warns, and `ignitify schedule:resume` resumes it. " +
+		"If the plan does not include recurring schedules, the resume is refused: change plan first. " +
+		"When the plan's monthly compute is spent, slots miss without pausing the schedule; `ignitify quota` shows when it resets."
 	payloadDescription = "The run payload as JSON (use `jsonencode`). %sStored in the state in plain text: never a secret.%s " +
 		"A payload changed outside Terraform shows as a change. Empty after an import, so the first apply sends it."
 )
@@ -193,11 +194,11 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Computed:    true,
 			},
 			"pause_reason": schema.StringAttribute{
-				Description: "Why the platform paused the schedule; null unless `status` is `auto_paused`.",
+				Description: "Why the platform paused the schedule: `consecutive-misses`, `plan-limit` or `invalid-schedule`; null unless `status` is `auto_paused`.",
 				Computed:    true,
 			},
 			"pause_detail": schema.StringAttribute{
-				Description: "The plan field of a `plan-limit` pause (`max_schedules`: the plan does not include recurring schedules); otherwise null.",
+				Description: "The detail of the platform's pause: for `plan-limit`, the plan field that refused (`max_schedules`: the plan does not include recurring schedules; another field: the plan does not allow a run setting of the task); for `invalid-schedule`, why the expression cannot fire; otherwise null.",
 				Computed:    true,
 			},
 			"payload_sha256": schema.StringAttribute{

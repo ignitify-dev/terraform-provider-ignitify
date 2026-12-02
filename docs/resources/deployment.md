@@ -3,12 +3,12 @@
 page_title: "ignitify_deployment Resource - ignitify"
 subcategory: ""
 description: |-
-  The deployed code of a task: the files of a task folder, uploaded and built by the server. A change of the files uploads them again and waits for the build. Once the new deployment is READY, the old one is deleted, which ends its running runs and deletes its run history; hooks belong to the task and are not changed. A failed build keeps the old deployment. An update needs one free deployment slot. Needs tasks.read, deployments.read and deployments.write; the notify fields also need hooks.write.
+  The deployed code of a task: the files of a task folder, uploaded and built by the server. A change of the files uploads them again and waits for the build. Once the new deployment is READY, the old one is deleted, which ends its running runs and deletes its run history; hooks belong to the task and are not changed. A failed build keeps the old deployment. An update needs one free deployment slot. A build also uses the plan's monthly compute. When it is spent, an upload that needs a build is refused (monthly-compute-quota) until the allowance resets; the old deployment keeps serving. Needs tasks.read, deployments.read and deployments.write; the notify fields also need hooks.write.
 ---
 
 # ignitify_deployment (Resource)
 
-The deployed code of a task: the files of a task folder, uploaded and built by the server. A change of the files uploads them again and waits for the build. Once the new deployment is READY, the old one is deleted, which ends its running runs and deletes its run history; hooks belong to the task and are not changed. A failed build keeps the old deployment. An update needs one free deployment slot. Needs tasks.read, deployments.read and deployments.write; the notify fields also need hooks.write.
+The deployed code of a task: the files of a task folder, uploaded and built by the server. A change of the files uploads them again and waits for the build. Once the new deployment is READY, the old one is deleted, which ends its running runs and deletes its run history; hooks belong to the task and are not changed. A failed build keeps the old deployment. An update needs one free deployment slot. A build also uses the plan's monthly compute. When it is spent, an upload that needs a build is refused (`monthly-compute-quota`) until the allowance resets; the old deployment keeps serving. Needs tasks.read, deployments.read and deployments.write; the notify fields also need hooks.write.
 
 ## Example Usage
 
