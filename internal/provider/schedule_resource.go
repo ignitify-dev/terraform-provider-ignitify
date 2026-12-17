@@ -194,7 +194,7 @@ func (r *scheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Computed:    true,
 			},
 			"pause_reason": schema.StringAttribute{
-				Description: "Why the platform paused the schedule: `consecutive-misses`, `plan-limit` or `invalid-schedule`; null unless `status` is `auto_paused`.",
+				Description: "Why the platform paused the schedule: `consecutive-misses`, `plan-limit`, `invalid-schedule` or `credit-exhausted` (the credits ran out; the platform resumes it after a purchase of credits); null unless `status` is `auto_paused`.",
 				Computed:    true,
 			},
 			"pause_detail": schema.StringAttribute{

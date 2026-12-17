@@ -55,7 +55,7 @@ resource "ignitify_schedule" "nightly" {
 - `created_at` (String) When the schedule was created (ISO 8601).
 - `created_by` (String) The id of the API key that created the schedule.
 - `pause_detail` (String) The detail of the platform's pause: for `plan-limit`, the plan field that refused (`max_schedules`: the plan does not include recurring schedules; another field: the plan does not allow a run setting of the task); for `invalid-schedule`, why the expression cannot fire; otherwise null.
-- `pause_reason` (String) Why the platform paused the schedule: `consecutive-misses`, `plan-limit` or `invalid-schedule`; null unless `status` is `auto_paused`.
+- `pause_reason` (String) Why the platform paused the schedule: `consecutive-misses`, `plan-limit`, `invalid-schedule` or `credit-exhausted` (the credits ran out; the platform resumes it after a purchase of credits); null unless `status` is `auto_paused`.
 - `payload_sha256` (String) The server's sha256 of the stored payload. It changes only when the payload changes.
 - `schedule_id` (String) The server id of the schedule (`sch_…`). The import id is `<task slug>/<schedule_id>`.
 - `status` (String) `active`, `paused`, or `auto_paused` (paused by the platform; see `pause_reason`).
