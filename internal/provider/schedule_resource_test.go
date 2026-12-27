@@ -406,6 +406,18 @@ func TestScheduleQuotaFailsWithTheServerText(t *testing.T) {
 	mustFail(t, diags, "schedule-quota")
 }
 
+// The server refuses to change or delete a schedule that the task config
+// declares: both errors name the way out that works, a state rm.
+func TestScheduleDeclaredInTheFileNamesTheWayOut(t *testing.T) {
+	fake, _, h := newScheduleHarness(t)
+	state, diags := h.create(scheduleConfig(nil))
+	mustOK(t, diags)
+	fake.editSchedule(stringAt(t, state, "schedule_id").ValueString(), func(s *fakeSchedule) { s.declared = true })
+	_, diags = h.update(state, scheduleConfig(map[string]tftypes.Value{"cron": tfString("30 4 * * *")}))
+	mustFail(t, diags, "terraform state rm")
+	mustFail(t, h.delete(state), "terraform state rm")
+}
+
 func TestScheduleOfADeletedTaskLeavesTheState(t *testing.T) {
 	fake, c, h := newScheduleHarness(t)
 	state, diags := h.create(scheduleConfig(nil))

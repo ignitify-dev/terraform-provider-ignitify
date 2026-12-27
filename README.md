@@ -18,7 +18,7 @@ as the `source`.
 | Resource | `ignitify_api_key` | the key's `resource_id` | owner key |
 | Resource | `ignitify_secret` | the secret name | a key with `secrets.read` and `secrets.write` |
 | Resource | `ignitify_task` | the task slug | a key with `tasks.read` and `tasks.write` |
-| Resource | `ignitify_deployment` | the task slug, or `<task slug>/<deployment id>` | a key with `tasks.read` and `deployments.*` (`hooks.write` for notify) |
+| Resource | `ignitify_deployment` | the task slug, or `<task slug>/<deployment id>` | a key with `tasks.read` and `deployments.*` (`hooks.write` for notify and `on_finish`) |
 | Resource | `ignitify_hook` | `<task slug>/<hook resource_id>` | a key with `hooks.read` and `hooks.write` (`tasks.read` to import) |
 | Resource | `ignitify_schedule` | `<task slug>/<schedule_id>` | a key with `schedules.read` and `schedules.write` (`tasks.read` to import) |
 | Data source | `ignitify_whoami` | — | any key |
@@ -136,10 +136,10 @@ With a user key, an access resource fails with HTTP 403, reason `owner-required`
 - **One owner for the callback.** `on_finish` in `task.yaml` also sets it. The
   file then owns the callback: leave `notify_url` out, and it stays null in the
   state. With both, the server refuses `notify_url`: a create warns, and each
-  later apply fails until one of the two is gone. Create the secret that
-  `on_finish` names before the deployment, for example with
-  `depends_on = [ignitify_secret.<name>]`. Before v0.5.3 the provider could not
-  work with `on_finish`.
+  later apply fails until one of the two is gone. The key needs `hooks.write`.
+  Create the secret that `on_finish` names (at least 32 characters) before the
+  deployment, for example with `depends_on = [ignitify_secret.<name>]`. Before
+  v0.5.3 the provider could not work with `on_finish`.
 - **Deployment import.** The task slug imports only a task with exactly one
   live deployment (what an apply leaves); otherwise use
   `<task slug>/<deployment id>`. After an import the

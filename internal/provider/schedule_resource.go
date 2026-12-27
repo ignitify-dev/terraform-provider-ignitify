@@ -471,10 +471,19 @@ func autoPausedDetail(state scheduleModel) string {
 		id, reason, id)
 }
 
+// declaredScheduleHint is the way out for a schedule that the task config
+// declares. The server also refuses its delete, so removing only the resource
+// block would fail too.
+const declaredScheduleHint = "task.yaml declares this schedule, so only the file can change or delete it. " +
+	"Remove it from task.yaml and deploy, or stop managing it here: remove the resource block and run `terraform state rm <address>` (`tofu state rm`)."
+
 // scheduleErrorDiagnostic is an API error of a schedule call; a refusal that
 // names a body field points at the attribute that sets it. Pure.
 func scheduleErrorDiagnostic(action string, err error) diag.Diagnostic {
 	base := apiErrorDiagnostic(action, err)
+	if client.HasReason(err, client.ReasonManagedByTaskYAML) {
+		return diag.NewErrorDiagnostic(base.Summary(), declaredScheduleHint+"\n\n"+err.Error())
+	}
 	if attr, ok := scheduleAttributeOfField[client.FieldOf(err)]; ok {
 		return diag.NewAttributeErrorDiagnostic(path.Root(attr), base.Summary(), base.Detail())
 	}

@@ -418,12 +418,12 @@ func (f *fakeAPI) setNotify(w http.ResponseWriter, r *http.Request, body map[str
 		refuse(w, http.StatusNotFound, client.ReasonDeploymentNotFound, deploymentNotFoundMessage)
 		return
 	}
-	if f.app.refuseNotify {
-		refuse(w, http.StatusForbidden, "capability-denied", "capability may_use_webhooks is not in this tier")
-		return
-	}
 	if d.dep.NotifyDeclared {
 		refuse(w, http.StatusConflict, client.ReasonManagedByTaskYAML, "this callback is declared in the task's task.yaml ('on_finish') — change the file and deploy again")
+		return
+	}
+	if f.app.refuseNotify {
+		refuse(w, http.StatusForbidden, "capability-denied", "capability may_use_webhooks is not in this tier")
 		return
 	}
 	url, isString := body["url"].(string)

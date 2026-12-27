@@ -38,6 +38,8 @@ type fakeSchedule struct {
 	pauseDetail *string
 	template    map[string]any
 	deleted     bool
+	// declared marks a schedule of the task config: only its status can change through the API.
+	declared bool
 }
 
 // fakeZones are the zones the fake knows, by lower-case name, in their
@@ -255,6 +257,10 @@ func (f *fakeAPI) patchSchedule(w http.ResponseWriter, r *http.Request, body map
 		badField(w, "task", "task cannot be changed")
 		return
 	}
+	if _, status := body["status"]; s.declared && (!status || len(body) > 1) {
+		refuseDeclaredSchedule(w)
+		return
+	}
 	next := *s
 	next.template = map[string]any{}
 	for k, v := range s.template {
@@ -318,8 +324,16 @@ func (f *fakeAPI) deleteSchedule(w http.ResponseWriter, r *http.Request, _ map[s
 		refuse(w, http.StatusNotFound, client.ReasonScheduleNotFound, scheduleNotFoundMessage)
 		return
 	}
+	if s.declared {
+		refuseDeclaredSchedule(w)
+		return
+	}
 	s.deleted = true
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func refuseDeclaredSchedule(w http.ResponseWriter) {
+	refuse(w, http.StatusConflict, client.ReasonManagedByTaskYAML, "this schedule is declared in the task's task.yaml ('schedules') — change the file and deploy again")
 }
 
 // editSchedule changes a live schedule as the platform or another client
