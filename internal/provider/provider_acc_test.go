@@ -240,6 +240,64 @@ resource "ignitify_hook" "h" {
 	})
 }
 
+// TestAccDeploymentOnFinish deploys a task whose config declares its callback,
+// then moves the callback to notify_url. The library fails a step whose next
+// plan is not empty. The move changes no code, so it builds once.
+func TestAccDeploymentOnFinish(t *testing.T) {
+	slug := accName()
+	secret := "TFACC_" + strings.ToUpper(acctest.RandStringFromCharSet(8, acctest.CharSetAlpha))
+	value := acctest.RandStringFromCharSet(notifySecretMinLength, acctest.CharSetAlphaNum)
+	const url = "https://example.com/tfacc"
+	dir := t.TempDir()
+	copyAccTask(t, dir, slug, 1)
+	config := func(notify string) string {
+		return fmt.Sprintf(`
+resource "ignitify_secret" "s" {
+  name             = %q
+  value_wo         = %q
+  value_wo_version = 1
+}
+
+resource "ignitify_task" "t" {
+  slug = %q
+}
+
+resource "ignitify_deployment" "d" {
+  task       = ignitify_task.t.slug
+  source_dir = %q
+  depends_on = [ignitify_secret.s]
+%s}
+`, secret, value, slug, dir, notify)
+	}
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: accProviders,
+		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_11_0)},
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() {
+					path := filepath.Join(dir, "task.yaml")
+					text, err := os.ReadFile(path)
+					if err != nil {
+						t.Fatal(err)
+					}
+					declared := fmt.Sprintf("%s\non_finish:\n  url: %s\n  secret: %s\n", text, url, secret)
+					if err := os.WriteFile(path, []byte(declared), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				},
+				Config: config(""),
+				Check:  resource.TestCheckNoResourceAttr("ignitify_deployment.d", "notify_url"),
+			},
+			{Config: config("")},
+			{
+				PreConfig: func() { copyAccTask(t, dir, slug, 1) },
+				Config:    config(fmt.Sprintf("  notify_url = %q\n  notify_secret_wo = %q\n", url, value)),
+				Check:     resource.TestCheckResourceAttr("ignitify_deployment.d", "notify_url", url),
+			},
+		},
+	})
+}
+
 func hookImportID(slug string) resource.ImportStateIdFunc {
 	return func(s *terraform.State) (string, error) {
 		id, err := resourceIDOf("ignitify_hook.h")(s)

@@ -48,6 +48,14 @@ type uploadResult struct {
 // whose notify target the server refused.
 const notifyNotSetSummary = "Notify target not set"
 
+// notifyRetryAdvice says what follows a notify target refused on create. Pure.
+func notifyRetryAdvice(err error) string {
+	if client.HasReason(err, client.ReasonManagedByTaskYAML) {
+		return oneOwnerHint
+	}
+	return "The next plan with refresh (the default) shows notify_url as a change and sets it again; with -refresh=false it stays unset."
+}
+
 func (r *deploymentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan deploymentModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -80,9 +88,9 @@ func (r *deploymentResource) Create(ctx context.Context, req resource.CreateRequ
 		// refresh reads the server's value, so the next refreshed plan shows the change
 		// and retries only the notify write.
 		resp.Diagnostics.AddWarning(notifyNotSetSummary,
-			fmt.Sprintf("Deployment %s is live, but its notify target was not set: %s\nThe next plan with refresh (the default) shows notify_url as a change and sets it again; with -refresh=false it stays unset.", res.Deployment.ID, err))
+			fmt.Sprintf("Deployment %s is live, but its notify target was not set: %s\n%s", res.Deployment.ID, err, notifyRetryAdvice(err)))
 		pending := res.Deployment
-		pending.NotifyURL = plan.NotifyURL.ValueStringPointer()
+		pending.NotifyURL, pending.NotifyDeclared = plan.NotifyURL.ValueStringPointer(), false
 		r.setState(ctx, base, pending, &resp.State, &resp.Diagnostics)
 		return
 	}
@@ -258,7 +266,7 @@ func deployErrorDiagnostic(err error) diag.Diagnostic {
 func (r *deploymentResource) applyNotify(ctx context.Context, config tfsdk.Config, plan deploymentModel, prior *deploymentModel,
 	dep client.Deployment, newDeployment bool) error {
 	versionChanged := prior != nil && !plan.NotifySecretWOVersion.Equal(prior.NotifySecretWOVersion)
-	switch decideNotify(plan.NotifyURL, dep.NotifyURL, newDeployment, versionChanged) {
+	switch decideNotify(plan.NotifyURL, dep.APINotifyURL(), newDeployment, versionChanged) {
 	case notifyClear:
 		return r.client.ClearNotify(ctx, dep.ID)
 	case notifySet:

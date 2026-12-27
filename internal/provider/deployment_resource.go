@@ -134,8 +134,9 @@ func (r *deploymentResource) Schema(ctx context.Context, _ resource.SchemaReques
 				Computed:    true,
 			},
 			"notify_url": schema.StringAttribute{
-				Description: "A URL the deployment calls when a run ends. Unset clears it. Needs notify_secret_wo.",
-				Optional:    true,
+				Description: "A URL the deployment calls when a run ends. Unset clears it. Needs notify_secret_wo. " +
+					"Do not set it when the task config declares `on_finish`: the file then owns the callback, the server refuses this one, and it stays null here.",
+				Optional: true,
 			},
 			"notify_secret_wo": schema.StringAttribute{
 				Description: fmt.Sprintf("The key that signs each notify call (write-only, at least %d characters). "+
@@ -212,7 +213,7 @@ func deploymentStateFrom(base deploymentModel, d client.Deployment) (deploymentM
 	out.ContentHash = stringOrNull(d.ContentHash)
 	out.Execution = executionText(d.Execution)
 	out.Secrets = secrets
-	out.NotifyURL = types.StringPointerValue(d.NotifyURL)
+	out.NotifyURL = types.StringPointerValue(d.APINotifyURL())
 	out.NotifySecretWO = types.StringNull()
 	return out, diags
 }

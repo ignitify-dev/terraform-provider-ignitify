@@ -133,6 +133,13 @@ With a user key, an access resource fails with HTTP 403, reason `owner-required`
   tier has no webhooks. If the server refuses the notify target when a
   deployment is created, the deployment is kept, the apply warns, and the next
   plan shows `notify_url` as a change and sets it again.
+- **One owner for the callback.** `on_finish` in `task.yaml` also sets it. The
+  file then owns the callback: leave `notify_url` out, and it stays null in the
+  state. With both, the server refuses `notify_url`: a create warns, and each
+  later apply fails until one of the two is gone. Create the secret that
+  `on_finish` names before the deployment, for example with
+  `depends_on = [ignitify_secret.<name>]`. Before v0.5.3 the provider could not
+  work with `on_finish`.
 - **Deployment import.** The task slug imports only a task with exactly one
   live deployment (what an apply leaves); otherwise use
   `<task slug>/<deployment id>`. After an import the

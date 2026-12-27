@@ -68,6 +68,7 @@ const (
 	ReasonAuthThrottled         = "auth-throttled"
 	ReasonIdempotencyInProgress = "idempotency-in-progress"
 	ReasonDeploymentRace        = "deployment-race"
+	ReasonManagedByTaskYAML     = "managed-by-task-yaml"
 )
 
 // answerRule names one exact error answer of a route: this status with a JSON

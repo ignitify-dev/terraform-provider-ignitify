@@ -123,19 +123,32 @@ type TaskCreated struct {
 
 // Deployment is one live deployment as a read shows it. Execution is the
 // declared `execution` block as stored (JSON `null` when none); Secrets are the
-// declared secret names, never values.
+// declared secret names, never values. NotifyDeclared is true when the notify
+// target comes from `on_finish` in the task config; a server that does not know
+// the key does not send it.
 type Deployment struct {
-	ID            string          `json:"id"`
-	ResourceID    string          `json:"resource_id"`
-	TaskID        string          `json:"task_id"`
-	TaskSlug      string          `json:"task_slug"`
-	ContentHash   string          `json:"content_hash"`
-	Status        string          `json:"status"`
-	Secrets       []string        `json:"secrets"`
-	Execution     json.RawMessage `json:"execution"`
-	FailureReason *string         `json:"failure_reason"`
-	NotifyURL     *string         `json:"notify_url"`
-	CreatedAt     string          `json:"created_at"`
+	ID             string          `json:"id"`
+	ResourceID     string          `json:"resource_id"`
+	TaskID         string          `json:"task_id"`
+	TaskSlug       string          `json:"task_slug"`
+	ContentHash    string          `json:"content_hash"`
+	Status         string          `json:"status"`
+	Secrets        []string        `json:"secrets"`
+	Execution      json.RawMessage `json:"execution"`
+	FailureReason  *string         `json:"failure_reason"`
+	NotifyURL      *string         `json:"notify_url"`
+	NotifyDeclared bool            `json:"notify_declared"`
+	CreatedAt      string          `json:"created_at"`
+}
+
+// APINotifyURL is the notify target set through the API, nil when none. One that
+// the task config declares belongs to the file, and the server refuses to change
+// or clear it, so it reads as none. Pure.
+func (d Deployment) APINotifyURL() *string {
+	if d.NotifyDeclared {
+		return nil
+	}
+	return d.NotifyURL
 }
 
 // The deployment statuses.

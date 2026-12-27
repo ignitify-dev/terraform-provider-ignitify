@@ -40,7 +40,7 @@ resource "ignitify_deployment" "report" {
 
 - `notify_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The key that signs each notify call (write-only, at least 32 characters). Terraform cannot see a change of it: change notify_secret_wo_version to send it again.
 - `notify_secret_wo_version` (Number) Any number. A change sends notify_url and notify_secret_wo again.
-- `notify_url` (String) A URL the deployment calls when a run ends. Unset clears it. Needs notify_secret_wo.
+- `notify_url` (String) A URL the deployment calls when a run ends. Unset clears it. Needs notify_secret_wo. Do not set it when the task config declares `on_finish`: the file then owns the callback, the server refuses this one, and it stays null here.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only

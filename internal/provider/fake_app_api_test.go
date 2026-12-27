@@ -231,11 +231,13 @@ func (f *fakeAPI) createDeployment(w http.ResponseWriter, r *http.Request, _ map
 		if !d.deleted && (d.dep.Status == client.DeploymentReady || d.dep.Status == client.DeploymentBuilding) {
 			// The run settings are not in the key: a reuse takes the new ones.
 			d.dep.Execution = execution
+			declareCallback(d, members)
 			writeJSON(w, http.StatusOK, map[string]any{"deployment_id": d.dep.ID, "status": d.dep.Status, "reused": true})
 			return
 		}
 		// A deleted or FAILED row of the same content is built again on the same id.
 		d.deleted, d.dep.Status, d.dep.FailureReason, d.pollsLeft = false, client.DeploymentBuilding, nil, f.app.buildPolls
+		declareCallback(d, members)
 		writeJSON(w, http.StatusAccepted, map[string]any{"deployment_id": d.dep.ID, "status": d.dep.Status, "reused": false})
 		return
 	}
@@ -247,17 +249,37 @@ func (f *fakeAPI) createDeployment(w http.ResponseWriter, r *http.Request, _ map
 		pollsLeft: f.app.buildPolls,
 		archive:   archive,
 	}
+	declareCallback(d, members)
 	f.app.deployments[d.dep.ID] = d
 	f.app.depOrder = append(f.app.depOrder, d.dep.ID)
 	writeJSON(w, http.StatusAccepted, map[string]any{"deployment_id": d.dep.ID, "status": d.dep.Status, "reused": false})
+}
+
+// onFinishKey is the config key that declares a callback.
+const onFinishKey = "on_finish:"
+
+// declareCallback gives a deployment the callback its config declares, as the
+// server does: a declared one replaces any other, and a config with none clears
+// only a declared one.
+func declareCallback(d *fakeDeployment, members map[string][]byte) {
+	_, block := splitBlock(members[fakeConfig], onFinishKey)
+	for _, line := range strings.Split(block, "\n") {
+		if url, ok := strings.CutPrefix(strings.TrimSpace(line), "url: "); ok {
+			d.dep.NotifyURL, d.dep.NotifyDeclared, d.notifySecret = &url, true, ""
+			return
+		}
+	}
+	if d.dep.NotifyDeclared {
+		d.dep.NotifyURL, d.dep.NotifyDeclared = nil, false
+	}
 }
 
 // fakeConfig is the task config the fake reads from an upload.
 const fakeConfig = "task.yaml"
 
 // fakeContentKey is the fake's content key: the digest of every member, with
-// the config's top-level `execution:` block left out (a run setting, as on
-// the server). The block's text is the deployment's execution. Pure.
+// the config's top-level `execution:` and `on_finish:` blocks left out (settings,
+// not code, as on the server). The text of `execution:` is the deployment's execution. Pure.
 func fakeContentKey(members map[string][]byte) (string, json.RawMessage) {
 	names := make([]string, 0, len(members))
 	for name := range members {
@@ -270,7 +292,8 @@ func fakeContentKey(members map[string][]byte) (string, json.RawMessage) {
 		data := members[name]
 		if name == fakeConfig {
 			var block string
-			data, block = splitExecutionBlock(data)
+			data, block = splitBlock(data, "execution:")
+			data, _ = splitBlock(data, onFinishKey)
 			if block != "" {
 				execution, _ = json.Marshal(map[string]string{"block": block})
 			}
@@ -281,13 +304,13 @@ func fakeContentKey(members map[string][]byte) (string, json.RawMessage) {
 	return hex.EncodeToString(h.Sum(nil)), execution
 }
 
-// splitExecutionBlock takes the top-level `execution:` block out of a config. Pure.
-func splitExecutionBlock(config []byte) ([]byte, string) {
+// splitBlock takes one top-level block (key ends in `:`) out of a config. Pure.
+func splitBlock(config []byte, key string) ([]byte, string) {
 	var kept, block []string
 	inBlock := false
 	for _, line := range strings.Split(string(config), "\n") {
 		switch {
-		case strings.HasPrefix(line, "execution:"):
+		case strings.HasPrefix(line, key):
 			inBlock = true
 		case inBlock && (strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")):
 		default:
@@ -397,6 +420,10 @@ func (f *fakeAPI) setNotify(w http.ResponseWriter, r *http.Request, body map[str
 	}
 	if f.app.refuseNotify {
 		refuse(w, http.StatusForbidden, "capability-denied", "capability may_use_webhooks is not in this tier")
+		return
+	}
+	if d.dep.NotifyDeclared {
+		refuse(w, http.StatusConflict, client.ReasonManagedByTaskYAML, "this callback is declared in the task's task.yaml ('on_finish') — change the file and deploy again")
 		return
 	}
 	url, isString := body["url"].(string)

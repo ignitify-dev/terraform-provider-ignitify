@@ -318,6 +318,35 @@ func TestDeploymentNotify(t *testing.T) {
 	}
 }
 
+// A callback the task config declares belongs to the file: it is never in
+// notify_url, and an apply keeps it. The target of a server that does not send
+// notify_declared reads as before (TestDeploymentNotify).
+func TestDeploymentDeclaredCallback(t *testing.T) {
+	fake, h, dir := deploymentSetup(t)
+	if err := os.WriteFile(filepath.Join(dir, fakeConfig), []byte(configWithOnFinish), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	state, diags := h.create(deploymentConfig("report", dir))
+	mustOK(t, diags)
+	if len(diags.Warnings()) != 0 {
+		t.Fatalf("warnings: %v", diags.Warnings())
+	}
+	read, diags := h.read(state)
+	mustOK(t, diags)
+	if !stringAt(t, read, "notify_url").IsNull() {
+		t.Fatal("a declared callback must not be in notify_url")
+	}
+	kept, diags := h.update(read, deploymentConfig("report", dir))
+	mustOK(t, diags)
+	if live := fake.deploymentNow(stringAt(t, kept, "deployment_id").ValueString()); live.dep.NotifyURL == nil || !live.dep.NotifyDeclared {
+		t.Fatal("an apply must keep the declared callback")
+	}
+
+	// A notify_url beside it is refused, and the error names the file.
+	_, diags = h.update(kept, withNotify(deploymentConfig("report", dir), ownNotifyURL, 1))
+	mustFail(t, diags, "declared in task.yaml")
+}
+
 func TestDeploymentNotifyValidation(t *testing.T) {
 	_, h, dir := deploymentSetup(t)
 	validate := func(config map[string]tftypes.Value) []string {

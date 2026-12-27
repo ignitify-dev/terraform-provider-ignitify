@@ -36,6 +36,9 @@ const ownerKeyHint = "Users, groups and API keys can be managed only with an own
 	"The provider is configured with a user key. Use an owner key for the access-control configuration, " +
 	"and a user key for app resources such as secrets."
 
+// oneOwnerHint is the way out of a refused change of what the task config declares.
+const oneOwnerHint = "The task's task.yaml declares this, so only the file can change it. Keep one owner: remove it from task.yaml, or from the Terraform configuration."
+
 // apiErrorDiagnostic turns an API error into one error diagnostic, with a
 // clear hint for the refusals a user can act on. Pure.
 func apiErrorDiagnostic(action string, err error) diag.Diagnostic {
@@ -49,6 +52,8 @@ func apiErrorDiagnostic(action string, err error) diag.Diagnostic {
 	case client.HasReason(err, client.ReasonNameTaken):
 		return diag.NewErrorDiagnostic(summary+": name already used",
 			"An object with this name already exists. Import it into the state, or choose another name.\n\n"+err.Error())
+	case client.HasReason(err, client.ReasonManagedByTaskYAML):
+		return diag.NewErrorDiagnostic(summary+": declared in task.yaml", oneOwnerHint+"\n\n"+err.Error())
 	default:
 		return diag.NewErrorDiagnostic(summary, err.Error())
 	}
