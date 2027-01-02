@@ -2,7 +2,7 @@
 # needed on the build machine, only Docker. Terraform and OpenTofu are test
 # tools only; neither is shipped with the provider.
 
-GO_IMAGE   := golang:1.27.3-bookworm@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0
+GO_IMAGE   := golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e
 TOFU_IMAGE := ghcr.io/opentofu/opentofu:1.13.2-minimal@sha256:622dc6bb98b105c18f53cf419ab64a4f3b88bd9f8c16cc978cf89e4202f4613f
 TERRAFORM_IMAGE := hashicorp/terraform:1.17.1@sha256:a5d5a5a892c98f60fcbfa81eac2a40fc19e7b3fa7719bccae10ff6111d22524a
 TESTACC_IMAGE := terraform-provider-ignitify-testacc:local
